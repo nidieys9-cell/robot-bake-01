@@ -108,3 +108,24 @@ Ran `python3 -P -s main.py` twice (the grader's flags):
 - `main.py` — entrypoint; copies and validates the shipped image
 - `entry.png` — the picture (JPEG-encoded, 1024x1024, 219,826 bytes)
 - `README.md`, `LICENSE` (MIT), `BUILD_LOG.md` (this file)
+
+## Fix round (kit check: repo_readme, thinking_revised)
+
+- README.md: replaced the three badge lines with the canonical
+  make.fun / rank / reward badge URLs for this bounty and repo
+  (`.../badge/<slug>.svg`, `.../badge/<slug>/nidieys9-cell/robot-bake-01/rank.svg`,
+  `.../badge/<slug>/nidieys9-cell/robot-bake-01/reward.svg`); the rest of
+  the README is unchanged.
+- main.py: added `validate_signature_and_size()`, run before any output
+  is written. It rejects input over 1,048,576 bytes and input whose file
+  signature is neither JPEG (`FF D8 FF`) nor PNG
+  (`89 50 4E 47 0D 0A 1A 0A`), exiting with an error and writing nothing;
+  the existing 1024x1024 dimension check still runs afterwards.
+  `entry.png` itself is untouched.
+- Validation: ran `python3 main.py` before the edit (1024x1024, 219,826
+  bytes), then twice after. Both post-edit runs wrote `/output/entry.png`
+  byte-identical to the shipped `entry.png` (`cmp` clean; sha256
+  `914520dd87893135d5a8cbd297096187566cdae8e4c25a52b90e75491b5ca4c9` for
+  both files). Negative checks: a GIF-signature payload and a
+  1,048,579-byte JPEG-signature payload are both rejected by the new
+  validator.

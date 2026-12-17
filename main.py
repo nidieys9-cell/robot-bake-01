@@ -36,22 +36,39 @@ def png_size(data):
     return width, height
 
 
+MAX_BYTES = 1_048_576
+JPEG_SIGNATURE = b"\xff\xd8\xff"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def validate_signature_and_size(data):
+    """Reject oversized or non-JPEG/PNG input before any output is written.
+
+    Returns "jpeg" or "png". Raises SystemExit (via sys.exit) on failure,
+    so a bad entry never produces a partial /output/entry.png.
+    """
+    if len(data) > MAX_BYTES:
+        sys.exit(f"entry.png is {len(data)} bytes, over the {MAX_BYTES}-byte gate")
+    if data.startswith(JPEG_SIGNATURE):
+        return "jpeg"
+    if data.startswith(PNG_SIGNATURE):
+        return "png"
+    sys.exit("entry.png has neither a JPEG nor a PNG file signature")
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
     with open(src, "rb") as fh:
         data = fh.read()
 
-    if data[:2] == b"\xff\xd8":
+    image_format = validate_signature_and_size(data)
+    if image_format == "jpeg":
         width, height = jpeg_size(data)
-    elif data[:8] == b"\x89PNG\r\n\x1a\n":
-        width, height = png_size(data)
     else:
-        sys.exit("entry.png is neither PNG nor JPEG")
+        width, height = png_size(data)
     if (width, height) != (1024, 1024):
         sys.exit(f"entry.png is {width}x{height}, expected 1024x1024")
-    if len(data) > 1024 * 1024:
-        sys.exit(f"entry.png is {len(data)} bytes, over the 1 MiB gate")
 
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
